@@ -23,6 +23,7 @@ use std::sync::OnceLock;
 
 const MERMAID_CDN: &str = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js";
 const PELE_CDN: &str = "https://cdn.jsdelivr.net/npm/pele@1.6.0/dist/pele.global.js";
+const WEBOLATOR_BOOK: &str = "https://vivainio.github.io/webolator/";
 const STYLE: &str = include_str!("style.css");
 const SINGLE_JS: &str = include_str!("single.js");
 const COMMON_JS: &str = include_str!("common.js");
@@ -2305,10 +2306,17 @@ impl Ctx<'_> {
         source_links: &str,
     ) -> String {
         let meta = key.map(|k| self.page_meta_line(k)).unwrap_or_default();
-        let foot = match &self.site.config.copyright {
-            Some(c) => format!("<footer class=\"site-footer\">{c}</footer>\n"),
-            None => String::new(),
-        };
+        let copyright = self
+            .site
+            .config
+            .copyright
+            .as_ref()
+            .map(|text| format!("{text} · "))
+            .unwrap_or_default();
+        let foot = format!(
+            "<footer class=\"site-footer\">{copyright}<a class=\"generator-link\" href=\"{WEBOLATOR_BOOK}\">{}</a></footer>\n",
+            esc(&generator_label())
+        );
         format!(
             "<div class=\"page-wrap\">\n<article>\n{content}{source_links}{meta}{}{foot}</article>\n{}</div>\n",
             self.pager(order, doc),
@@ -2779,6 +2787,14 @@ const THEME_INIT: &str = "<script>try{const t=localStorage.getItem('webolator-th
 const KATEX_CSS: &str = "https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css";
 const KATEX_JS: &str = "https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js";
 
+fn generator_label() -> String {
+    let version = env!("CARGO_PKG_VERSION");
+    match option_env!("WEBOLATOR_BUILD_REVISION") {
+        Some(revision) => format!("webolator {version}+{revision}"),
+        None => format!("webolator {version}"),
+    }
+}
+
 fn page_html(p: &Page) -> String {
     let nav = match &p.nav {
         Some(n) => format!("<nav class=\"side\">\n{n}</nav>\n"),
@@ -2794,7 +2810,9 @@ fn page_html(p: &Page) -> String {
     format!(
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
+         <meta name=\"generator\" content=\"{}\">\n\
          <title>{}</title>\n{THEME_INIT}\n<style>{STYLE}{}</style>\n{math}{}</head>\n<body>\n{nav}<main>\n{}</main>\n<script>{COMMON_JS}</script>\n{}</body>\n</html>\n",
+        esc(&generator_label()),
         esc(p.title),
         if p.body.contains("class=\"hl-") {
             highlight_css()

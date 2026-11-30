@@ -191,6 +191,7 @@ table.files tbody tr:hover { background: var(--hover); }
 }
 nav.side img.logo { height: 22px; width: auto; vertical-align: -5px; margin-right: 4px; }
 .site-footer { margin: 24px 0 0; font-size: 13px; color: var(--muted); }
+.site-footer .generator-link { color: inherit; }
 .page-meta + .site-footer, .pager + .site-footer { margin-top: 16px; }
 .hero { text-align: center; padding: 48px 0 32px; }
 .hero h1 { font-size: 2.6em; margin: 0 0 8px; border: 0; padding: 0; }

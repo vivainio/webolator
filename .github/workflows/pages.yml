@@ -38,7 +38,7 @@ jobs:
             ${{ runner.os }}-cargo-pages-
 
       - name: Build webolator
-        run: cargo build --release
+        run: WEBOLATOR_BUILD_REVISION="${GITHUB_SHA:0:7}" cargo build --release
 
       - name: Build site
         run: |
