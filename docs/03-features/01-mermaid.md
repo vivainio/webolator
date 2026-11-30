@@ -66,8 +66,6 @@ webolator --pele=./pele.global.js --single docs/
 A local bundle is copied to `_webolator/` for a static site and inlined with
 `--single` for offline use. Choose either `--pele` or `--mermaid-js`.
 
-Try the [demo site](https://vivainio.github.io/webolator/pele/demo/),
-the [showcase](https://vivainio.github.io/webolator/pele/showcase/reference/code.html),
-the [diagram docs](https://vivainio.github.io/webolator/pele/docs/features/mermaid.html),
-or the [single-file demo](https://vivainio.github.io/webolator/pele/demo.html)
-with Pele.
+Compare the same sample diagrams in the
+[Mermaid.js showcase](https://vivainio.github.io/webolator/diagrams/mermaid.html)
+and the [Pele showcase](https://vivainio.github.io/webolator/diagrams/pele.html).
