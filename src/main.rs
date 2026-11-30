@@ -22,6 +22,7 @@ use comrak::{Arena, Options, format_html_with_plugins, parse_document};
 use std::sync::OnceLock;
 
 const MERMAID_CDN: &str = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js";
+const PELE_CDN: &str = "https://cdn.jsdelivr.net/npm/pele@1.6.0/dist/pele.global.js";
 const STYLE: &str = include_str!("style.css");
 const SINGLE_JS: &str = include_str!("single.js");
 const COMMON_JS: &str = include_str!("common.js");
@@ -95,6 +96,10 @@ struct Cli {
     /// Use this local mermaid.min.js (inlined/copied) instead of the CDN
     #[arg(long)]
     mermaid_js: Option<PathBuf>,
+    /// Use Pele to render Mermaid diagrams, from the default CDN or a URL/local bundle
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = PELE_CDN,
+          value_name = "URL_OR_PATH", conflicts_with = "mermaid_js")]
+    pele: Option<String>,
     /// Extra stylesheet applied after the built-in styles (in addition to <root>/webolator.css)
     #[arg(long)]
     css: Option<PathBuf>,
@@ -2802,7 +2807,7 @@ fn page_html(p: &Page) -> String {
     )
 }
 
-/// Loads mermaid; common.js drives rendering (and re-rendering on theme change).
+/// Loads the diagram renderer; common.js drives rendering.
 /// Static pages render everything at once; single-file pages render per section.
 fn mermaid_script(src: &str, single: bool) -> String {
     let run = if single {
@@ -2816,10 +2821,19 @@ fn mermaid_script(src: &str, single: bool) -> String {
 // ---------------------------------------------------------------- outputs
 
 struct BuildOpts {
-    mermaid_js: Option<PathBuf>,
+    diagram_script: DiagramScript,
     css: Option<PathBuf>,
     js: Option<PathBuf>,
     live_reload: bool,
+}
+
+enum DiagramScript {
+    Remote(String),
+    Local { path: PathBuf, output: &'static str },
+}
+
+fn script_tag(src: &str) -> String {
+    format!("<script src=\"{}\"></script>", esc(src))
 }
 
 /// User styles: `<root>/webolator.css`, then `--css`. None if there are neither.
@@ -2938,21 +2952,18 @@ fn build_static(site: &Site, out_dir: &Path, opts: &BuildOpts) -> Result<usize, 
         }
         h
     };
-    if let Some(js) = &opts.mermaid_js {
+    if let DiagramScript::Local { path, output } = &opts.diagram_script {
         write(
-            "_webolator/mermaid.min.js",
-            &fs::read(js).map_err(|e| format!("{}: {e}", js.display()))?,
+            output,
+            &fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?,
         )?;
     }
     let tail_for = |from_out: &str, body: &str| {
         let mut t = String::new();
         if body.contains("class=\"mermaid\"") {
-            let src = match &opts.mermaid_js {
-                Some(_) => format!(
-                    "<script src=\"{}\"></script>",
-                    rel_href(from_out, "_webolator/mermaid.min.js")
-                ),
-                None => format!("<script src=\"{MERMAID_CDN}\"></script>"),
+            let src = match &opts.diagram_script {
+                DiagramScript::Local { output, .. } => script_tag(&rel_href(from_out, output)),
+                DiagramScript::Remote(url) => script_tag(url),
             };
             t += &mermaid_script(&src, false);
         }
@@ -3327,12 +3338,13 @@ fn build_single(site: &Site, opts: &BuildOpts) -> Result<String, String> {
         json_str(&site.dir_id(""))
     );
     if body.contains("class=\"mermaid\"") {
-        let src = match &opts.mermaid_js {
-            Some(p) => {
-                let js = read_lossy(p);
+        let src = match &opts.diagram_script {
+            DiagramScript::Local { path, .. } => {
+                let bytes = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+                let js = String::from_utf8_lossy(&bytes);
                 format!("<script>{}</script>", js.replace("</script", "<\\/script"))
             }
-            None => format!("<script src=\"{MERMAID_CDN}\"></script>"),
+            DiagramScript::Remote(url) => script_tag(url),
         };
         tail = mermaid_script(&src, true) + &tail;
     }
@@ -3555,7 +3567,20 @@ fn run() -> Result<(), String> {
     }
     let cli = Cli::parse();
     let opts = BuildOpts {
-        mermaid_js: cli.mermaid_js.clone(),
+        diagram_script: match (&cli.pele, &cli.mermaid_js) {
+            (Some(src), _) if src.starts_with("https://") || src.starts_with("http://") => {
+                DiagramScript::Remote(src.clone())
+            }
+            (Some(src), _) => DiagramScript::Local {
+                path: PathBuf::from(src),
+                output: "_webolator/pele.global.js",
+            },
+            (_, Some(path)) => DiagramScript::Local {
+                path: path.clone(),
+                output: "_webolator/mermaid.min.js",
+            },
+            _ => DiagramScript::Remote(MERMAID_CDN.into()),
+        },
         css: cli.css.clone(),
         js: cli.js.clone(),
         live_reload: cli.serve,

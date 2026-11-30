@@ -41,7 +41,7 @@
     for (const a of document.querySelectorAll('nav.side a')) {
       a.classList.toggle('active', a.getAttribute('href') === '#' + section.id);
     }
-    if (window.mermaid) webolatorMermaidRun(section);
+    webolatorMermaidRun(section);
     if (target !== section) target.scrollIntoView();
     else window.scrollTo(0, 0);
   }

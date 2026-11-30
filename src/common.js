@@ -6,6 +6,14 @@
 
   // ---- mermaid: render, and re-render when the theme changes
   window.webolatorMermaidRun = (scope) => {
+    if (window.pele) {
+      for (const p of scope.querySelectorAll('pre.mermaid:not([data-pele-mounted])')) {
+        if (p.closest('[hidden]')) continue;
+        window.pele.mount(p, p.textContent, { zoom: false });
+        p.dataset.peleMounted = '1';
+      }
+      return;
+    }
     if (!window.mermaid) return;
     for (const p of document.querySelectorAll('pre.mermaid:not([data-src])')) p.dataset.src = p.textContent;
     mermaid.initialize({ startOnLoad: false, theme: isDark() ? 'dark' : 'default' });

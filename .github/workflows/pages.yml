@@ -47,6 +47,16 @@ jobs:
           ./target/release/webolator examples/showcase -o _site/showcase --check
           ./target/release/webolator docs --single -o _site/webolator-docs.html
 
+      - name: Build Pele demos
+        run: |
+          pele="$RUNNER_TEMP/pele.global.js"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://cdn.jsdelivr.net/npm/pele@1.6.0/dist/pele.global.js --output "$pele"
+          ./target/release/webolator examples/demo --pele="$pele" -o _site/pele/demo
+          ./target/release/webolator examples/showcase --pele="$pele" -o _site/pele/showcase --check
+          ./target/release/webolator docs --pele="$pele" -o _site/pele/docs --check
+          ./target/release/webolator examples/demo --pele="$pele" --single -o _site/pele/demo.html
+
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

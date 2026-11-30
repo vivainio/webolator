@@ -42,7 +42,7 @@ When changing or writing docs, run `--check` and fix every warning it prints. Ru
 
 GitHub-flavored markdown plus alerts (`> [!NOTE]`), footnotes, `$math$`, `:emoji:`, and:
 
-- Mermaid: a fenced block with the language `mermaid`.
+- Mermaid: use a fenced block with the language `mermaid`. Rely on the renderer's theme colors so diagrams work in both light and dark mode. Use labels or shapes to convey meaning. Keep hard-coded fills, strokes, and text colors to a minimum, and check their contrast in both modes.
 - Tabs: `=== "Title"` followed by a body indented four spaces. Consecutive tabs form a group.
 - Admonitions: `!!! warning "Title"` (collapsible: `??? tip`, open by default: `???+`), body indented four spaces.
 - Snippets: a line `--8<-- "path/to/file"` includes that file.
